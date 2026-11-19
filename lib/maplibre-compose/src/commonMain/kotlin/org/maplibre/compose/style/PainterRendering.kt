@@ -43,19 +43,13 @@ internal suspend fun renderPainter(
       size?.let { Size(it.width.toPx(), it.height.toPx()) }
         ?: painter.intrinsicSize.takeOrElse { Size(16.dp.toPx(), 16.dp.toPx()) }
     }
-  val layer = graphicsContext.createGraphicsLayer()
   val bitmap =
-    try {
-      layer.record(
-        density,
-        layoutDirection,
-        IntSize(ceil(pixels.width).toInt(), ceil(pixels.height).toInt()),
-      ) {
-        with(painter) { draw(pixels, alpha, colorFilter) }
-      }
-      layer.captureImage(density, layoutDirection)
-    } finally {
-      graphicsContext.releaseGraphicsLayer(layer)
+    graphicsContext.drawToImage(
+      density,
+      layoutDirection,
+      IntSize(ceil(pixels.width).toInt(), ceil(pixels.height).toInt()),
+    ) {
+      with(painter) { draw(pixels, alpha, colorFilter) }
     }
   // MapLibre's SDF shaders interpret distances in logical pixels.
   return if (drawAsSdf) bitmap.toSdf(with(density) { 8.dp.toPx().toDouble() }) else bitmap

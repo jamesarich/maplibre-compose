@@ -9,12 +9,15 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
 import java.nio.ByteBuffer
@@ -24,7 +27,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
-internal actual suspend fun GraphicsLayer.captureImage(
+internal actual suspend fun GraphicsContext.drawToImage(
+  density: Density,
+  layoutDirection: LayoutDirection,
+  size: IntSize,
+  block: DrawScope.() -> Unit,
+): ImageBitmap {
+  val layer = createGraphicsLayer()
+  try {
+    layer.record(density, layoutDirection, size, block)
+    return layer.captureImage(density, layoutDirection)
+  } finally {
+    releaseGraphicsLayer(layer)
+  }
+}
+
+private suspend fun GraphicsLayer.captureImage(
   density: Density,
   layoutDirection: LayoutDirection,
 ): ImageBitmap =
